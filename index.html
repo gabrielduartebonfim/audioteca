@@ -1,14 +1,18 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,nosnippet"><meta name="referrer" content="no-referrer"><title>Audioteca · Meus cursos</title>
-<style>*{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#123f3c;background:#f6f5ef;height:100vh;height:100dvh;display:flex;flex-direction:column}aside{background:#113d38;color:white;padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;text-align:center}a{color:#ffde99;font-weight:600}iframe{border:0;width:100%;flex:1;min-height:0}body.ready aside{display:none}</style></head>
-<body><aside><span id="state">Abrindo a Audioteca…</span><a id="direct" target="_blank" rel="noopener noreferrer" href="https://script.google.com/macros/s/AKfycbzixt-L-V0gDFahAiWFQ6vI1Q0UNK9RFhFMcOTRUqlcV-6TUcDgGo9iNt07GMGT-FQX/exec">Abrir diretamente no Google ↗</a></aside>
+<style>*{box-sizing:border-box}body{background:radial-gradient(ellipse at top left,#255f54,#102f32);margin:0;font:15px system-ui;color:#123f3c;height:100vh;height:100dvh;display:flex;flex-direction:column}aside{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(90%,450px);border-radius:22px;background:#ffffff12;color:white;padding:32px 22px;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;text-align:center}a{color:#ffde99;font-weight:600}iframe{border:0;width:100%;flex:1;min-height:0}iframe{visibility:hidden}body.ready iframe{visibility:visible}body.ready aside{display:none}</style></head>
+<body><aside><strong style="font:34px Georgia;width:100%">◖))) Audioteca</strong><span id="state">Abrindo a Audioteca com sua conta Google…</span><a id="direct" target="_self" rel="noopener noreferrer" href="https://script.google.com/macros/s/AKfycbzixt-L-V0gDFahAiWFQ6vI1Q0UNK9RFhFMcOTRUqlcV-6TUcDgGo9iNt07GMGT-FQX/exec">Abrir diretamente no Google ↗</a></aside>
 <iframe title="Audioteca pessoal" allow="autoplay; fullscreen"></iframe><script>
 const frame=document.querySelector('iframe'),link=document.querySelector('a')
 if(window.top===window.self){
 window.addEventListener('message',event=>{
 if(!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(event.origin)||!event.source)return
-if(event.data==='audioteca-check')event.source.postMessage('audioteca-allowed',event.origin)
-if(event.data==='audioteca-loaded')document.body.classList.add('ready')
+if(event.data==='audioteca-check'){clearTimeout(timer);timer=setTimeout(openDirect,30000);event.source.postMessage('audioteca-allowed',event.origin)}
+if(event.data==='audioteca-loaded'){clearTimeout(timer);document.body.classList.add('ready')}
 })
+function openDirect(){if(!document.body.classList.contains('ready'))location.replace(link.href)}
+let timer=setTimeout(openDirect,9000)
+frame.addEventListener('load',()=>{if(!document.body.classList.contains('ready'))document.getElementById('state').textContent='Verificando acesso. Se necessário, a Audioteca abrirá no Google.'})
+link.onclick=()=>clearTimeout(timer)
 frame.src=link.href
 setTimeout(()=>document.getElementById('state').textContent='Se os cursos não aparecerem, abra com sua conta Google pessoal.',12000)
 }else document.body.replaceChildren()
