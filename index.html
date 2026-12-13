@@ -1,0 +1,59 @@
+<!doctype html><html lang="pt-BR"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta name=referrer content=no-referrer><title>Audioteca · Meus cursos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#172f31;font:16px/1.45 system-ui}main,article{max-width:1000px;padding:22px;margin:auto}main{padding-bottom:330px}header,nav,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #ced7ce;padding-bottom:18px}strong{font-size:21px;letter-spacing:-1px}b{color:#167466}button,a{font:inherit;color:inherit;cursor:pointer}button{background:white;border:1px solid #d8dfda;padding:10px 14px;border-radius:12px;font-weight:600}button:hover,.active{background:#d6efdf;color:#123e35}button:disabled{opacity:.45}nav{margin-top:26px}nav button{border:0;background:none;padding:4px;color:#17675b}h1{font:normal clamp(32px,5vw,54px)/1.1 Georgia;margin:20px 0}p{color:#516963}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:15px}section button{text-align:left;padding:18px;display:flex;justify-content:space-between;align-items:center;gap:14px}small{display:block;font-weight:500;font-size:14px;opacity:.85;margin-top:6px}.cover{background:#114b45;color:white;display:block;position:relative;overflow:hidden;padding:26px;border:none;min-height:260px;border-radius:22px}.cover:nth-child(2){background:#343765}.cover:hover{color:white;filter:brightness(1.13)}.cover span{display:block;font:32px/1.09 Georgia;max-width:80%;margin:36px 0 22px}.cover:after{content:'';position:absolute;right:-105px;top:-98px;width:280px;height:280px;background:repeating-radial-gradient(circle,transparent 0 7px,#ffffff32 8px 9px);border-radius:50%}i{display:inline-block;background:#f4cd79;width:4px;border-radius:5px;margin-right:4px;vertical-align:middle}footer{position:fixed;bottom:0;width:100%;background:#102f32;color:white;box-shadow:0 -8px 36px #092b3414}article{padding:14px 20px}audio{width:100%;height:42px;margin:10px 0}footer button{background:transparent;border-color:#ffffff40;padding:7px 10px;font-size:14px}.bar{gap:5px}#msg{color:#ffda97;font-size:14px;margin-top:5px}#resume{margin-bottom:16px}details{margin-top:22px;font-size:14px}summary{cursor:pointer}#list.lessons{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}#now{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#source{margin-top:12px;font-size:14px}
+</style>
+<main><header><strong><b>◖)))</b> Audioteca</strong><button onclick="folder.click()">Vincular pasta</button><input hidden type=file id=folder webkitdirectory multiple></header>
+<div id=source></div><button onclick="catalogInput.click()">Importar catálogo</button><input id=catalogInput type=file hidden accept=".json"><nav id=crumb></nav><h1 id=heading></h1><p id=sub></p><button id=resume hidden></button><section id=list></section>
+<details><summary>Como ouvir pelo computador</summary><p>Se o Google bloquear o áudio direto, clique em Vincular pasta e escolha a pasta dos cursos no Google Drive para computador ou uma pasta extraída com os MP3 originais. Os arquivos ficam no dispositivo. Se reabrir a página, selecione a pasta novamente. O progresso fica salvo neste navegador.</p></details></main>
+<footer hidden id=dock><article><div id=now></div><audio controls id=player></audio><div class=bar id=rates><button id=prev aria-label="Aula anterior">◀</button><button id=nextBtn aria-label="Próxima aula">▶</button></div><div role=status id=msg></div><a id=drive hidden target=_blank rel=noopener>Abrir no Drive ↗</a></article></footer>
+<script>
+let courses=[],local=new Map(),pad=n=>String(n).padStart(2,'0'),norm=s=>s.normalize('NFC').toLowerCase(),db=localStorage
+let ids,c,m,playing,url,rate=Number(db.audiotecaRate)||1,attempt=0
+function init(){
+heading.textContent='Meus cursos'
+sub.textContent='Importe seu catálogo para ver as matérias e ouvir as aulas. Os dados ficam neste navegador.'
+function read(raw){
+const data=JSON.parse(raw)
+if(!Array.isArray(data)||!data.length)throw Error()
+const safe=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const keys=data.map(c=>c.subjects.map(s=>s.tracks.map(t=>{if(!/^[a-zA-Z0-9_-]+$/.test(t[0]))throw Error();return t[0]})))
+courses=data.map(c=>({name:safe(c.name),subjects:c.subjects.map(s=>({name:safe(s.name),tracks:s.tracks.map(t=>String(t[1]))}))}))
+ids=keys;show()
+}
+if(db.catalog)try{read(db.catalog)}catch{delete db.catalog}
+catalogInput.onchange=async()=>{try{let raw=await catalogInput.files[0].text();delete db.audioLast;read(raw);db.catalog=raw;location.reload()}catch{source.textContent='Escolha o catálogo em formato JSON.'}}
+}
+function btn(parent,text,fn,cls=''){let el=document.createElement('button');el.className=cls;el.innerHTML=text;el.onclick=fn;parent.append(el);return el}
+function show(i,j){
+c=i;m=j;let course=courses[i],s=course?.subjects[j];crumb.replaceChildren();list.replaceChildren();list.className=s?'lessons':''
+if(course)btn(crumb,'← Cursos',()=>show())
+if(s)btn(crumb,'/ Matérias',()=>show(i))
+heading.textContent=(s?.name||course?.name||'Meus cursos').replace(/^\d+ - /,'')
+sub.textContent=s?s.tracks.length+' aulas · Reprodução em sequência':course?course.subjects.length+' matérias':'Escolha um curso para começar'
+resume.hidden=true
+if(!course&&db.audioLast){let [a,b,n]=JSON.parse(db.audioLast);resume.hidden=false;resume.textContent='Continuar · '+courses[a].subjects[b].name.slice(5)+' · Aula '+pad(n+1);resume.onclick=()=>{show(a,b);play(a,b,n)}}
+if(!course)courses.forEach((x,a)=>btn(list,[12,23,33,18,26,14,8].map(h=>'<i style="height:'+h+'px"></i>').join('')+'<span>'+x.name+'</span><small>'+x.subjects.length+' matérias · '+x.subjects.flatMap(y=>y.tracks).length+' aulas　↗</small>',()=>show(a),'cover'))
+else if(!s)course.subjects.forEach((x,b)=>btn(list,'<div>'+x.name+'<small>'+x.tracks.length+' aulas</small></div>›',()=>show(i,b)))
+else s.tracks.forEach((t,n)=>btn(list,'Aula '+pad(n+1)+' <b>'+(db['done'+t]?'✓':'▷')+'</b>',()=>play(i,j,n),playing?.join()===[i,j,n].join()?'active':''))
+}
+function play(i,j,n,fresh=false){
+let s=courses[i].subjects[j],t=s.tracks[n],id=ids?.[i][j][n],file=local.get(norm(t)),a=++attempt
+player.pause();player.removeAttribute('src');player.load();if(url)URL.revokeObjectURL(url)
+playing=[i,j,n];dock.hidden=false;now.textContent='Aula '+pad(n+1)+' · '+s.name.slice(5);msg.textContent='';prev.disabled=!n;nextBtn.disabled=n===s.tracks.length-1
+drive.hidden=!id;if(id)drive.href='https://drive.google.com/file/d/'+id+'/view'
+show(c,m)
+if(!file&&!id){msg.textContent='Vincule a pasta com os MP3 ou abra o link pessoal.';return}
+db.audioLast=JSON.stringify(playing)
+player.defaultPlaybackRate=rate
+player.src=file?(url=URL.createObjectURL(file)):'https://drive.usercontent.google.com/download?export=download&confirm=t&id='+id
+player.onloadedmetadata=()=>{player.playbackRate=rate;let time=+db['pos'+t];if(!fresh&&time>0&&time<player.duration-2)player.currentTime=time}
+player.ontimeupdate=()=>{if(player.currentTime>0&&!player.ended)db['pos'+t]=player.currentTime}
+player.onended=()=>{db['done'+t]=1;delete db['pos'+t];if(n+1<s.tracks.length)play(i,j,n+1,true);else{msg.textContent='Fim da matéria';show(c,m)}}
+player.play().catch(e=>{if(a===attempt)msg.textContent=e.name==='NotAllowedError'?'Toque em reproduzir para continuar.':'Áudio indisponível. Vincule a pasta dos MP3 para ouvir em sequência.'})
+}
+prev.onclick=()=>play(playing[0],playing[1],playing[2]-1)
+nextBtn.onclick=()=>play(playing[0],playing[1],playing[2]+1)
+for(let r of [1,1.25,1.5,1.75,2])btn(rates,String(r).replace('.',',')+'×',e=>{db.audiotecaRate=rate=player.defaultPlaybackRate=player.playbackRate=r;rates.querySelector('.active')?.classList.remove('active');e.currentTarget.classList.add('active')},r===rate?'active':'')
+folder.onchange=()=>{let names=new Set(courses.flatMap(x=>x.subjects.flatMap(s=>s.tracks.map(norm))));for(let f of folder.files)if(names.has(norm(f.name)))local.set(norm(f.name),f);source.textContent=local.size+' áudios vinculados neste dispositivo';if(playing&&player.paused)play(...playing)}
+init()
+</script></html>
